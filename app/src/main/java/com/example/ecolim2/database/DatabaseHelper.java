@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.ecolim2.models.Residuo;
+import com.example.ecolim2.models.ReporteLugar;
 import com.example.ecolim2.models.User;
 import com.example.ecolim2.utils.HashUtils;
 
@@ -16,7 +17,7 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME    = "ecolim.db";
-    private static final int    DB_VERSION = 1;
+    private static final int    DB_VERSION = 2;  // subir versión para migración
 
     // Tabla usuarios
     private static final String TABLE_USERS     = "users";
@@ -36,12 +37,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_R_DATE      = "date";
     private static final String COL_R_USER_ID   = "user_id";
 
+    // Tabla reportes
+    private static final String TABLE_REPORTES    = "reportes";
+    private static final String COL_P_ID          = "id";
+    private static final String COL_P_DESCRIPCION = "descripcion";
+    private static final String COL_P_FOTO        = "foto_path";
+    private static final String COL_P_ESTADO      = "estado";
+    private static final String COL_P_FECHA       = "fecha";
+    private static final String COL_P_USER_ID     = "user_id";
+
     private static DatabaseHelper instance;
 
     public static synchronized DatabaseHelper getInstance(Context context) {
-        if (instance == null) {
+        if (instance == null)
             instance = new DatabaseHelper(context.getApplicationContext());
-        }
         return instance;
     }
 
@@ -51,6 +60,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
+        // Usuarios
         db.execSQL("CREATE TABLE " + TABLE_USERS + " ("
                 + COL_U_ID        + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + COL_U_NAME      + " TEXT NOT NULL, "
@@ -58,6 +68,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_U_PASSWORD  + " TEXT NOT NULL, "
                 + COL_U_SPECIALTY + " TEXT)");
 
+        // Residuos
         db.execSQL("CREATE TABLE " + TABLE_RESIDUOS + " ("
                 + COL_R_ID       + " INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + COL_R_NAME     + " TEXT NOT NULL, "
@@ -68,10 +79,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_R_USER_ID  + " INTEGER, "
                 + "FOREIGN KEY(" + COL_R_USER_ID + ") REFERENCES "
                 + TABLE_USERS + "(" + COL_U_ID + "))");
+
+        // Reportes de lugares
+        db.execSQL("CREATE TABLE " + TABLE_REPORTES + " ("
+                + COL_P_ID          + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + COL_P_DESCRIPCION + " TEXT, "
+                + COL_P_FOTO        + " TEXT, "
+                + COL_P_ESTADO      + " TEXT DEFAULT 'Pendiente', "
+                + COL_P_FECHA       + " TEXT, "
+                + COL_P_USER_ID     + " INTEGER)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_REPORTES);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_RESIDUOS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
         onCreate(db);
@@ -132,10 +153,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean deleteUser(int userId) {
         SQLiteDatabase db = getWritableDatabase();
-        db.delete(TABLE_RESIDUOS, COL_R_USER_ID + "=?",
-                new String[]{String.valueOf(userId)});
-        int rows = db.delete(TABLE_USERS, COL_U_ID + "=?",
-                new String[]{String.valueOf(userId)});
+        db.delete(TABLE_REPORTES, COL_P_USER_ID + "=?", new String[]{String.valueOf(userId)});
+        db.delete(TABLE_RESIDUOS, COL_R_USER_ID + "=?", new String[]{String.valueOf(userId)});
+        int rows = db.delete(TABLE_USERS, COL_U_ID + "=?", new String[]{String.valueOf(userId)});
         db.close();
         return rows > 0;
     }
@@ -172,6 +192,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<Residuo> list = new ArrayList<>();
         Cursor c = db.query(TABLE_RESIDUOS, null,
                 COL_R_USER_ID + "=?", new String[]{String.valueOf(userId)},
+                null, null, COL_R_DATE + " DESC");
+        while (c.moveToNext()) list.add(cursorToResiduo(c));
+        c.close();
+        db.close();
+        return list;
+    }
+
+    public List<Residuo> searchResiduosByName(int userId, String query) {
+        SQLiteDatabase db = getReadableDatabase();
+        List<Residuo> list = new ArrayList<>();
+        Cursor c = db.query(TABLE_RESIDUOS, null,
+                COL_R_USER_ID + "=? AND " + COL_R_NAME + " LIKE ?",
+                new String[]{String.valueOf(userId), "%" + query + "%"},
                 null, null, COL_R_DATE + " DESC");
         while (c.moveToNext()) list.add(cursorToResiduo(c));
         c.close();
@@ -235,6 +268,77 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         r.setNotes(c.getString(c.getColumnIndexOrThrow(COL_R_NOTES)));
         r.setDate(c.getString(c.getColumnIndexOrThrow(COL_R_DATE)));
         r.setUserId(c.getInt(c.getColumnIndexOrThrow(COL_R_USER_ID)));
+        return r;
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    //  REPORTES DE LUGARES
+    // ═══════════════════════════════════════════════════════════════
+
+    public boolean addReporte(ReporteLugar r) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_P_DESCRIPCION, r.getDescripcion());
+        cv.put(COL_P_FOTO,        r.getFotoPath());
+        cv.put(COL_P_ESTADO,      r.getEstado());
+        cv.put(COL_P_FECHA,       r.getFecha());
+        cv.put(COL_P_USER_ID,     r.getUserId());
+        long result = db.insert(TABLE_REPORTES, null, cv);
+        db.close();
+        return result != -1;
+    }
+
+    public List<ReporteLugar> getReportesByUser(int userId) {
+        SQLiteDatabase db = getReadableDatabase();
+        List<ReporteLugar> list = new ArrayList<>();
+        Cursor c = db.query(TABLE_REPORTES, null,
+                COL_P_USER_ID + "=?", new String[]{String.valueOf(userId)},
+                null, null, COL_P_FECHA + " DESC");
+        while (c.moveToNext()) list.add(cursorToReporte(c));
+        c.close();
+        db.close();
+        return list;
+    }
+
+    public boolean updateEstadoReporte(int id, String nuevoEstado) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues cv = new ContentValues();
+        cv.put(COL_P_ESTADO, nuevoEstado);
+        int rows = db.update(TABLE_REPORTES, cv,
+                COL_P_ID + "=?", new String[]{String.valueOf(id)});
+        db.close();
+        return rows > 0;
+    }
+
+    public boolean deleteReporte(int id) {
+        SQLiteDatabase db = getWritableDatabase();
+        int rows = db.delete(TABLE_REPORTES, COL_P_ID + "=?",
+                new String[]{String.valueOf(id)});
+        db.close();
+        return rows > 0;
+    }
+
+    public int countReportesByUser(int userId) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_REPORTES
+                        + " WHERE " + COL_P_USER_ID + "=?",
+                new String[]{String.valueOf(userId)});
+        int count = 0;
+        if (c.moveToFirst()) count = c.getInt(0);
+        c.close();
+        db.close();
+        return count;
+    }
+
+    private ReporteLugar cursorToReporte(Cursor c) {
+        ReporteLugar r = new ReporteLugar();
+        r.setId(c.getInt(c.getColumnIndexOrThrow(COL_P_ID)));
+        r.setDescripcion(c.getString(c.getColumnIndexOrThrow(COL_P_DESCRIPCION)));
+        r.setFotoPath(c.getString(c.getColumnIndexOrThrow(COL_P_FOTO)));
+        r.setEstado(c.getString(c.getColumnIndexOrThrow(COL_P_ESTADO)));
+        r.setFecha(c.getString(c.getColumnIndexOrThrow(COL_P_FECHA)));
+        r.setUserId(c.getInt(c.getColumnIndexOrThrow(COL_P_USER_ID)));
         return r;
     }
 }

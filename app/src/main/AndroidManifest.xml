@@ -3,9 +3,13 @@
     package="com.example.ecolim2">
 
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28"/>
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32"/>
+
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
     <application
         android:allowBackup="true"
@@ -15,23 +19,25 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ecolim2">
 
-        <!-- SPLASH (launcher) -->
-        <activity
-            android:name=".activities.SplashActivity"
-            android:exported="true"
-            android:noHistory="true">
+        <activity android:name=".activities.SplashActivity"
+            android:exported="true" android:noHistory="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
 
-        <activity android:name=".activities.LoginActivity"      android:exported="false"/>
-        <activity android:name=".activities.RegisterActivity"   android:exported="false"/>
-        <activity android:name=".activities.DashboardActivity"  android:exported="false"/>
+        <activity android:name=".activities.LoginActivity"       android:exported="false"/>
+        <activity android:name=".activities.RegisterActivity"    android:exported="false"/>
+        <activity android:name=".activities.DashboardActivity"   android:exported="false"/>
         <activity android:name=".activities.EditProfileActivity" android:exported="false"/>
-        <activity android:name=".activities.ResiduosActivity"   android:exported="false"/>
-        <activity android:name=".activities.AddResiduoActivity" android:exported="false"/>
+        <activity android:name=".activities.ResiduosActivity"    android:exported="false"/>
+        <activity android:name=".activities.AddResiduoActivity"  android:exported="false"/>
+
+        <!-- Nuevas activities -->
+        <activity android:name=".activities.ReportesActivity"    android:exported="false"/>
+        <activity android:name=".activities.AddReporteActivity"  android:exported="false"/>
+        <activity android:name=".activities.BusquedaActivity"    android:exported="false"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -42,5 +48,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"/>
         </provider>
+
     </application>
 </manifest>

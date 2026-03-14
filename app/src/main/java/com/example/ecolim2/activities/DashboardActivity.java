@@ -20,8 +20,9 @@ public class DashboardActivity extends AppCompatActivity {
     private SessionManager session;
     private DatabaseHelper db;
 
-    private TextView  tvUserName, tvUserSpecialty, tvTotalResiduos, tvTotalKg;
-    private CardView  cardResiduos, cardReporte, cardEditProfile, cardLogout;
+    private TextView tvUserName, tvUserSpecialty, tvTotalResiduos, tvTotalKg;
+    private CardView cardResiduos, cardReporte, cardEditProfile, cardLogout;
+    private CardView cardBusqueda, cardReporteLugar;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,21 +35,34 @@ public class DashboardActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
 
-        tvUserName      = findViewById(R.id.tvUserName);
-        tvUserSpecialty = findViewById(R.id.tvUserSpecialty);
-        tvTotalResiduos = findViewById(R.id.tvTotalResiduos);
-        tvTotalKg       = findViewById(R.id.tvTotalKg);
-        cardResiduos    = findViewById(R.id.cardResiduos);
-        cardReporte     = findViewById(R.id.cardReporte);
-        cardEditProfile = findViewById(R.id.cardEditProfile);
-        cardLogout      = findViewById(R.id.cardLogout);
+        tvUserName       = findViewById(R.id.tvUserName);
+        tvUserSpecialty  = findViewById(R.id.tvUserSpecialty);
+        tvTotalResiduos  = findViewById(R.id.tvTotalResiduos);
+        tvTotalKg        = findViewById(R.id.tvTotalKg);
+        cardResiduos     = findViewById(R.id.cardResiduos);
+        cardReporte      = findViewById(R.id.cardReporte);
+        cardEditProfile  = findViewById(R.id.cardEditProfile);
+        cardLogout       = findViewById(R.id.cardLogout);
+        cardBusqueda     = findViewById(R.id.cardBusqueda);
+        cardReporteLugar = findViewById(R.id.cardReporteLugar);
 
+        // Navegación
         cardResiduos.setOnClickListener(v ->
                 startActivity(new Intent(this, ResiduosActivity.class)));
+
         cardReporte.setOnClickListener(v -> exportarExcel());
+
         cardEditProfile.setOnClickListener(v ->
                 startActivity(new Intent(this, EditProfileActivity.class)));
+
         cardLogout.setOnClickListener(v -> confirmLogout());
+
+        // ── Nuevas funciones ─────────────────────────────────────────────────
+        cardBusqueda.setOnClickListener(v ->
+                startActivity(new Intent(this, BusquedaActivity.class)));
+
+        cardReporteLugar.setOnClickListener(v ->
+                startActivity(new Intent(this, ReportesActivity.class)));
     }
 
     @Override
